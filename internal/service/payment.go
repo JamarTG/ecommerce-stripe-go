@@ -1,16 +1,22 @@
 package service
 
 import (
-	"github.com/stripe/stripe-go/v82/customer"
+	"github.com/stripe/internal/model"
 	"github.com/stripe/stripe-go/v82"
 	"github.com/stripe/stripe-go/v82/checkout/session"
+	"github.com/stripe/stripe-go/v82/customer"
 )
+
+type PaymentService interface {
+	CreateStripeCustomer(email string, description string, preferredLocales []string) (string,error)
+	CreateCheckoutSession(lineItems []model.LineItem, couponCode *string,  customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error)
+	
+}
 
 type StripePaymentConfig struct {
 	Currency string
 	Method   []string
 	Mode     stripe.CheckoutSessionMode
-
 }
 
 type StripeProvider struct {
@@ -19,15 +25,8 @@ type StripeProvider struct {
 	CancelUrl  string
 }
 
-type LineItem struct {
-	Name        string
-	UnitPrice   int64
-	Quantity    int64
-	Description string
-}
 
-
-func NewStripeProvider(secretKey string, successfulUrl string, cancelUrl string) *StripeProvider {
+func NewStripeProvider(secretKey string, successfulUrl string, cancelUrl string) *StripeProvider{
 	stripe.Key = secretKey 
 	return &StripeProvider{
 		SecretKey: secretKey,
@@ -55,7 +54,7 @@ func (s *StripeProvider) CreateStripeCustomer(email string, description string, 
 }
 
 
-func (s *StripeProvider) CreateCheckoutSession(lineItems []LineItem, couponCode *string,  customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error) {
+func (s *StripeProvider) CreateCheckoutSession(lineItems []model.LineItem, couponCode *string,  customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error) {
 
 	stripe.Key = s.SecretKey
 
@@ -89,7 +88,7 @@ func (s *StripeProvider) getDiscounts(couponCode *string) []*stripe.CheckoutSess
 }	
 
 
-func buildStripeLineItems(items []LineItem, currency string) []*stripe.CheckoutSessionLineItemParams {
+func buildStripeLineItems(items []model.LineItem, currency string) []*stripe.CheckoutSessionLineItemParams {
 	var stripeItems []*stripe.CheckoutSessionLineItemParams
 
 	for _, item := range items {

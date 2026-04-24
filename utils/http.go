@@ -18,8 +18,17 @@ type ErrorInfo struct {
 }
 
 
-func OK(c *gin.Context, data any) {
-	c.JSON(http.StatusOK, Response{
+func OK(c *gin.Context, data any, status int ) {
+
+	var responseStatus int
+
+	if status == 0{
+		responseStatus = status	
+	} else {
+		responseStatus = http.StatusOK
+	}
+
+	c.JSON(responseStatus, Response{
 		Success: true,
 		Data: data,
 		Error: nil,

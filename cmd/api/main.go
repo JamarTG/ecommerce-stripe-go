@@ -2,14 +2,44 @@ package main
 
 import (
 	"net/http"
+	"os"
+
 	"github.com/gin-gonic/gin"
-	// "golang.org/x/tools/go/analysis/passes/nilfunc"
+	"github.com/joho/godotenv"
+	routing "github.com/stripe/internal"
+	"github.com/stripe/internal/controller"
+	"github.com/stripe/internal/service"
 )
+
+func testEnvFile() {
+	err := godotenv.Load()
+
+	if err != nil {
+		panic("Error loading .env file")
+	}
+}
 
 
 func main() {
 
+	testEnvFile()
+
+	stripeSecretKey :=  os.Getenv("STRIPE_SECRET_KEY")
+	successURL :=  os.Getenv("SUCCESS_URL")
+	cancelURL :=  os.Getenv("CANCEL_URL")
+
+	stripeService := service.NewStripeProvider(
+		stripeSecretKey,
+		successURL,
+		cancelURL,
+	)
+
+
 	router := gin.Default()
+
+	paymentController := controller.NewPaymentController(stripeService)
+
+	routing.SetupRouter(router, paymentController)
 
 	router.GET("/ping", func(c *gin.Context){
 		c.JSON(http.StatusOK, gin.H{
