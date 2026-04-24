@@ -1,0 +1,109 @@
+package utils
+
+import (
+	"github.com/stripe/stripe-go/v82/customer"
+	"github.com/stripe/stripe-go/v82"
+	"github.com/stripe/stripe-go/v82/checkout/session"
+)
+
+type StripePaymentConfig struct {
+	Currency string
+	Method   []string
+	Mode     stripe.CheckoutSessionMode
+
+}
+
+type StripeProvider struct {
+	SecretKey  string
+	SuccessUrl string
+	CancelUrl  string
+}
+
+type LineItem struct {
+	Name        string
+	UnitPrice   int64
+	Quantity    int64
+	Description string
+}
+
+
+func NewStripeProvider(secretKey string, successfulUrl string, cancelUrl string) *StripeProvider {
+	return &StripeProvider{
+		SecretKey: secretKey,
+		SuccessUrl: successfulUrl,
+		CancelUrl: cancelUrl,
+	}
+}
+
+
+func (s *StripeProvider) CreateStripeCustomer(email string, description string, preferredLocales []string) (string,error) {
+
+	params := &stripe.CustomerParams{
+		Description:      stripe.String(description),
+		Email:            stripe.String(email),
+		PreferredLocales: stripe.StringSlice(preferredLocales),
+	}
+
+	c, err := customer.New(params)
+	
+	if err != nil {
+		return "", err
+	}
+
+	return c.ID, nil
+}
+
+
+func (s *StripeProvider) CreateCheckoutSession(lineItems []LineItem, couponCode *string,  customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error) {
+
+	stripe.Key = s.SecretKey
+
+	var discounts []*stripe.CheckoutSessionDiscountParams = s.getDiscounts(couponCode)
+
+	params := &stripe.CheckoutSessionParams{
+		Customer           : stripe.String(customerID),
+		PaymentMethodTypes : stripe.StringSlice(config.Method),
+		LineItems          : buildStripeLineItems(lineItems, config.Currency),
+		Discounts          : discounts,	
+		Mode               : stripe.String(string(config.Mode)),
+		SuccessURL         : stripe.String(s.SuccessUrl),
+		CancelURL          : stripe.String(s.CancelUrl),
+	}
+
+	return session.New(params)
+}
+
+func (s *StripeProvider) getDiscounts(couponCode *string) []*stripe.CheckoutSessionDiscountParams {
+
+	var discounts []*stripe.CheckoutSessionDiscountParams
+
+
+	if couponCode != nil{
+		discounts = append(discounts, &stripe.CheckoutSessionDiscountParams{
+			Coupon : stripe.String(*couponCode),
+		})
+	}
+
+	return discounts
+}	
+
+
+func buildStripeLineItems(items []LineItem, currency string) []*stripe.CheckoutSessionLineItemParams {
+	var stripeItems []*stripe.CheckoutSessionLineItemParams
+
+	for _, item := range items {
+		stripeItem := &stripe.CheckoutSessionLineItemParams{
+			PriceData: &stripe.CheckoutSessionLineItemPriceDataParams{
+				Currency: stripe.String(currency),
+				ProductData: &stripe.CheckoutSessionLineItemPriceDataProductDataParams{
+					Name: stripe.String(item.Name),
+				},
+				UnitAmount: stripe.Int64(item.UnitPrice),
+			},
+			Quantity: stripe.Int64(item.Quantity),
+		}
+		stripeItems = append(stripeItems, stripeItem)
+	}
+
+	return stripeItems
+}
