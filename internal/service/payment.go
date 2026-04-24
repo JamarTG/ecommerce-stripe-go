@@ -8,9 +8,8 @@ import (
 )
 
 type PaymentService interface {
-	CreateStripeCustomer(email string, description string, preferredLocales []string) (string,error)
-	CreateCheckoutSession(lineItems []model.LineItem, couponCode *string,  customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error)
-	
+	CreateStripeCustomer(email string, description string, preferredLocales []string) (string, error)
+	CreateCheckoutSession(lineItems []model.LineItem, couponCode *string, customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error)
 }
 
 type StripePaymentConfig struct {
@@ -25,18 +24,16 @@ type StripeProvider struct {
 	CancelUrl  string
 }
 
-
-func NewStripeProvider(secretKey string, successfulUrl string, cancelUrl string) *StripeProvider{
-	stripe.Key = secretKey 
+func NewStripeProvider(secretKey string, successfulUrl string, cancelUrl string) *StripeProvider {
+	stripe.Key = secretKey
 	return &StripeProvider{
-		SecretKey: secretKey,
+		SecretKey:  secretKey,
 		SuccessUrl: successfulUrl,
-		CancelUrl: cancelUrl,
+		CancelUrl:  cancelUrl,
 	}
 }
 
-
-func (s *StripeProvider) CreateStripeCustomer(email string, description string, preferredLocales []string) (string,error) {
+func (s *StripeProvider) CreateStripeCustomer(email string, description string, preferredLocales []string) (string, error) {
 
 	params := &stripe.CustomerParams{
 		Description:      stripe.String(description),
@@ -45,7 +42,7 @@ func (s *StripeProvider) CreateStripeCustomer(email string, description string, 
 	}
 
 	c, err := customer.New(params)
-	
+
 	if err != nil {
 		return "", err
 	}
@@ -53,21 +50,25 @@ func (s *StripeProvider) CreateStripeCustomer(email string, description string, 
 	return c.ID, nil
 }
 
-
-func (s *StripeProvider) CreateCheckoutSession(lineItems []model.LineItem, couponCode *string,  customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error) {
+func (s *StripeProvider) CreateCheckoutSession(lineItems []model.LineItem, couponCode *string, customerID string, config StripePaymentConfig) (*stripe.CheckoutSession, error) {
 
 	stripe.Key = s.SecretKey
 
 	var discounts []*stripe.CheckoutSessionDiscountParams = s.getDiscounts(couponCode)
 
 	params := &stripe.CheckoutSessionParams{
-		Customer           : stripe.String(customerID),
-		PaymentMethodTypes : stripe.StringSlice(config.Method),
-		LineItems          : buildStripeLineItems(lineItems, config.Currency),
-		Discounts          : discounts,	
-		Mode               : stripe.String(string(config.Mode)),
-		SuccessURL         : stripe.String(s.SuccessUrl),
-		CancelURL          : stripe.String(s.CancelUrl),
+		Customer:           stripe.String(customerID),
+		PaymentMethodTypes: stripe.StringSlice(config.Method),
+		LineItems:          buildStripeLineItems(lineItems, config.Currency),
+		Discounts:          discounts,
+		Mode:               stripe.String(string(config.Mode)),
+	}
+
+	if s.SuccessUrl != "" {
+		params.SuccessURL = stripe.String(s.SuccessUrl)
+	}
+	if s.CancelUrl != "" {
+		params.CancelURL = stripe.String(s.CancelUrl)
 	}
 
 	return session.New(params)
@@ -77,16 +78,14 @@ func (s *StripeProvider) getDiscounts(couponCode *string) []*stripe.CheckoutSess
 
 	var discounts []*stripe.CheckoutSessionDiscountParams
 
-
-	if couponCode != nil{
+	if couponCode != nil {
 		discounts = append(discounts, &stripe.CheckoutSessionDiscountParams{
-			Coupon : stripe.String(*couponCode),
+			Coupon: stripe.String(*couponCode),
 		})
 	}
 
 	return discounts
-}	
-
+}
 
 func buildStripeLineItems(items []model.LineItem, currency string) []*stripe.CheckoutSessionLineItemParams {
 	var stripeItems []*stripe.CheckoutSessionLineItemParams

@@ -8,7 +8,7 @@ import (
 
 func SetupRouter(r *gin.Engine, paymentController *controller.PaymentController) {
 	paymentGroup := r.Group("/payments")
-	paymentGroup.GET("/checkout-session", paymentController.CreateCheckoutSession)
+	paymentGroup.POST("/checkout-session", paymentController.CreateCheckoutSession)
 	paymentGroup.POST("/customer", paymentController.CreateCustomer)
 }
 
