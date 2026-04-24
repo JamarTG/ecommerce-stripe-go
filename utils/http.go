@@ -1,3 +1,11 @@
+package utils
+
+import (
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+)
+
 type Response struct {
 	Success bool       `json:"success"`
 	Data    any    	   `json:"data,omitempty"`

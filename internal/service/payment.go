@@ -1,4 +1,4 @@
-package utils
+package service
 
 import (
 	"github.com/stripe/stripe-go/v82/customer"
