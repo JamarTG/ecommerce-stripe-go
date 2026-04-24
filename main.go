@@ -6,8 +6,11 @@ import (
 	"github.com/stripe/utils"
 )
 
+
 func main() {
+
 	secretKey, exists := os.LookupEnv("STRIPE_SECRET_KEY")
+	customerID, exists := os.LookupEnv("STRIPE_CUSTOMER_ID")
 
 	if !exists {
 		panic("STRIPE_SECRET_KEY environment variable not set")
@@ -20,14 +23,19 @@ func main() {
 		Method:   []string{"card"},
 		Mode:     "payment",
 	}
+	
+	// customerID, err := stripeProvider.CreateStripeCustomer("jamarimcfarlane12@gmail.com","JamariTheGreat", []string{"en"})
 
-	customerID := "cus_1234567890"
+	// if err != nil {
+	// 	fmt.Printf("Error creating Stripe customer: %v\n", err)
+	// 	return
+	// }
 
 	session, err := stripeProvider.CreateCheckoutSession(
 		[]utils.LineItem{
 			{
 				Name:      "T-shirt",
-				UnitPrice: 2000,
+				UnitPrice: 250,
 				Quantity:  2,
 			},
 		},
@@ -41,5 +49,5 @@ func main() {
 		return
 	}
 
-	fmt.Println(session)
+	fmt.Printf("Checkout link: %v",session.URL)
 }

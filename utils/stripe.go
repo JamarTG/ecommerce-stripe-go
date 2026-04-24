@@ -28,6 +28,7 @@ type LineItem struct {
 
 
 func NewStripeProvider(secretKey string, successfulUrl string, cancelUrl string) *StripeProvider {
+	stripe.Key = secretKey 
 	return &StripeProvider{
 		SecretKey: secretKey,
 		SuccessUrl: successfulUrl,
